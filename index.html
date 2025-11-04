@@ -147,6 +147,7 @@
     height: var(--circle-size);
     /* 用 padding 讓文字左右保留空間 */
     padding: 0 18px;
+    flex-direction: column;
     /* 若希望整體置中，可用 margin: 0 auto; */
   } 
 
@@ -188,7 +189,15 @@
     white-space: nowrap;
     padding: 0 8px;
   } 
-
+  .badge .textSub {
+    position: relative;
+    z-index: 2;
+    color: #C0954F;
+    font-size: clamp(20px,2vw, 2rem);
+    letter-spacing: 2px;
+    white-space: nowrap;
+    padding: 0 8px;
+  } 
   /* .title-box {
     position: relative;
     width: 100%;
@@ -1372,11 +1381,13 @@ button.home-button:hover img {
       </div>
       <div class="badge hidden" aria-hidden="false" id="portraitHead">
           <div class="text" id="storeTitleP"></div>
+          <div class="textSub" id="storeTitleP_sub"></div>
       </div>
     </div>
     <div class="center">
       <div class="badge" aria-hidden="false" id="landscapeHead">
           <div class="text" id="storeTitle"> </div>
+          <div class="textSub" id="storeTitle_sub"> </div>
       </div>      
       <div class = "page1 hidden">
         <div class = "qrcode-container" id="qrcodePage">
@@ -1598,16 +1609,13 @@ button.home-button:hover img {
   function showStorename(){
       //console.log('showStorename:'+storename);
       //document.getElementById("storeTitle").innerText = storename;
+      document.getElementById("storeTitle").innerText = storename;
+      document.getElementById("storeTitleP").innerText = storename;
+
       if(callername !== null){
-          document.getElementById("storeTitle").innerText = storename+' ['+callername+']';    
-      }else{
-          document.getElementById("storeTitle").innerText = storename;
-      }  
-      if(callername !== null){
-          document.getElementById("storeTitleP").innerText = storename+' ['+callername+']';    
-      }else{
-          document.getElementById("storeTitleP").innerText = storename;
-      }       
+          document.getElementById("storeTitle_sub").innerText = callername;    
+          document.getElementById("storeTitleP_sub").innerText = callername;    
+      }      
       
 
       generateQRCode();
@@ -1985,6 +1993,7 @@ button.home-button:hover img {
         var qrcode = new QRCode(document.getElementById("about-qrcode"), {
             width: qWidth,
             height: qWidth,
+            correctLevel : QRCode.CorrectLevel.M
         });
         // var url = "https://line.me/R/oaMessage/@callmeback/?";
         let url = "https://liff.line.me/2003918297-NKaR4P9w/?shop_name=";
@@ -2123,6 +2132,7 @@ button.home-button:hover img {
                     callername = str2[1];
                   }                     
                   showStorename();
+                  
                 }
                 // 目前號碼
                 if(data.curr_num!== undefined){

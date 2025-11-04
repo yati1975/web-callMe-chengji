@@ -1,0 +1,1082 @@
+
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="version" content="1.0.1">
+<script src="./js/crypto-js.min.js"></script>
+<script src="./js/localforage.min.js"></script>
+<script src="./WebSocket_lower.js"></script>  
+<title>承繼號碼顯示</title>
+<link rel="icon" type="image/png" sizes="32x32" href="./images/web32x32.png"> 
+<style>
+  :root{
+    --design-w: 375;   /* 設計稿寬度 */
+    --design-h: 812;   /* 設計稿高度 */
+    --gold: #c0954f; 
+    --dark: #84580f;
+    --gold-btn: #ceb48a;
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    background:#f2f2f2;
+    font-family: 'Noto Sans TC', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow: hidden;
+    font-weight: 300;
+  }
+
+  .container {
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .viewport{
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stage{
+    width: calc(var(--design-w) * 1px);
+    height: calc(var(--design-h) * 1px);
+    /* background:#fff; */
+    transform-origin: top left;
+    position: relative;
+    overflow: hidden;
+  }
+  .headview{
+    display: flex;
+    flex-direction: column;
+    /* margin-bottom: 5vh; */
+    height: 40vh;
+    width:100vw;
+    max-width: 540px;
+    justify-content: space-evenly;
+  }
+  .logo-wrap{
+    text-align:center;
+    padding-top:2vh;
+  }
+  .logo-wrap img{
+    /*width:160px;*/
+    width: 40vw;
+    max-width: 160px;
+    height:auto;
+  }
+  .titleGroup{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center; 
+  }
+  .titleMain{
+    text-align:center;
+    color:var(--gold);
+    font-size:5vh;
+    margin-top:1vh;
+    line-height: 1.1;
+  }
+  .titleSub{
+    text-align:center;
+    color:var(--gold);
+    font-size:3.5vh;
+  }  
+
+  /* 目前叫號 */
+  .current{
+    margin-top:1.5vh;
+    text-align:center;
+    display: flex;
+    justify-content: center;
+    align-items: center; 
+       
+  }
+  .current-small{
+    font-size:2.5vh;
+    letter-spacing: 0px;   
+  }
+  .current-label{
+    color:var(--gold);
+    font-size:3.5vh;
+    margin-bottom:6px;
+    letter-spacing: 3px;
+    line-height: 1;
+  }
+  .current-box{
+    display:inline-block;
+    border:2px solid var(--gold);
+    border-radius:6px;
+    padding:6px 20px;
+    font-size:4vh;
+    font-weight:bold;
+    color:var(--dark);
+    /* background:#fff; */
+    margin: 0 2vw;
+  }
+
+  .centerview{
+    display: flex;
+    flex-direction: column;
+    background:#fff;
+    /* margin-bottom: 5vh; */
+    height: 50vh;
+    width:100vw;
+    max-width: 540px;
+    align-items: center;
+  }
+  .modal-box {
+    display: grid;
+    position: relative;
+    width: 100%;
+    padding: 1vh;
+    border-bottom: 1px solid #eee;
+    box-sizing: border-box;
+    color: #c0954f;
+    height: 70%;
+    align-items: center;
+  }
+  .modal-box:last-child {
+      border-bottom: none;
+  }
+
+  /* 你的號碼 */
+  .yournumber-label{
+    text-align:center;
+    margin-top:3vh;
+    color:var(--gold);
+    font-size:4vh;
+    letter-spacing: 4px;
+    line-height: 1;
+    margin-bottom: 1.5vh;
+  }
+  .yournumber-label-small{
+    text-align:center;
+    color:var(--gold);
+    font-size:2.5vh;
+    letter-spacing: 1px;
+
+  }
+  .ticket-card{
+    margin: 2vh 2vw 0;
+    width: clamp(61vw,300px, 100vw);
+    height: clamp(300px, 30vh, 50vh);
+    max-width: 540px;
+    background: var(--gold-btn);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+    position: relative;
+    margin-bottom: 5vh;
+  }
+
+  .ticket-num{
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    /* font-weight: bold; */
+    color: white;
+    font-size: clamp(14vh,100px,28vw);
+    text-align: center;
+    margin: 0;
+    letter-spacing: 3px;
+    line-height: 1;
+  }
+  .info{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    bottom:12px;
+    width:100%;
+    position:absolute;
+    justify-content: center;
+  }
+  .waiting-txt{
+    
+    /*width:100%;*/
+    text-align:center;
+    font-size:18px;
+    color:#575757;
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .waiting-txt-small{
+    /*position:absolute;*/
+    /*width:100%;*/
+    text-align:center;
+    font-size:12px;
+    color:#575757;
+    letter-spacing: 1px;
+  }
+
+  .waiting-count {
+    color: #7e4a10;
+    font-weight: bold;
+    font-size: 24px;
+    margin: 4vw;
+  }
+
+
+  /* Footer */
+  .footer{
+    background-color: #f2f2f2;
+    position:absolute;
+    bottom:2vh;
+    width:100%;
+    text-align:center;
+    color:var(--gold);
+    font-size:2vh;
+    letter-spacing:3px;
+    line-height: 1;
+    height: 5vh;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: flex-end;    
+  }
+  #ver{
+    position:absolute;
+    bottom:0;
+    right:0;
+    letter-spacing:0;
+    color:var(--gold);
+    font-size: clamp(0.8rem, 1.5vh, 2vw);
+  }
+/* HTML: <div class="loader"></div> */
+.loadingdisp{
+  display: flex;
+  align-items: center;
+  justify-content: center;  
+  z-index: 999;
+}
+.loader {
+  width: calc(6*30px);
+  height: 50px;
+  display: flex;
+  color:  #E5CEA9;
+  filter: drop-shadow(30px 25px 0 currentColor) drop-shadow(60px 0 0 currentColor) drop-shadow(120px 0 0 currentColor);
+  clip-path: inset(0 100% 0 0);
+  animation: l13 2s infinite steps(7);
+  margin: 10px;
+}
+.loader:before {
+  content: "";
+  width: 30px;
+  height: 25px;
+  background: 
+    radial-gradient(farthest-side at right,currentColor 92%,#0000) left/20px 100% no-repeat,
+    radial-gradient(farthest-side,         currentColor 92%,#0000) right/17px 9px repeat-y;
+}
+@keyframes l13 {
+  100% {clip-path: inset(0 -30px 0 0)}
+}  
+.hidden{
+  display: none;
+}
+@media (max-height: 720px) and (orientation: landscape){
+  .viewport {
+    flex-direction: row;
+    align-items: center;
+  }
+  .headview{
+    height: 80vh;
+    justify-content: space-evenly;
+  }
+  .centerview{
+    height: 80vh;
+  }
+  .footer{
+    font-size: clamp(2vh, 2vw, 20px);
+    height: 10vh;
+  }
+  .ticket-card{
+    width: clamp(61vw,300px, 100vw);
+    height: clamp(300px, 30vh, 50vh);
+    max-width: 50vw;
+  }
+  .current-box{
+    font-size: 2vw;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="viewport">
+      <!-- <div id="stage" class="stage"> -->
+        <div class="headview">
+          <div class="logo-wrap">
+            <img src="./images/v010z-logo.png" alt="承繼 Logo">
+          </div>
+          <div class="titleGroup">
+            <div class="titleMain" id="storeTitle"></div>
+            <div class="titleSub" id="storeTitle_sub"></div>
+          </div>
+          
+          <div class="current">
+            <div class="current-label">目前叫號<spin><br></spin><spin class="current-small">Current number</spin></div>
+            <div class="current-box" id="currentNum">000</div>
+          </div>
+        </div>
+        <div class="centerview">
+          <div class="yournumber-label">
+            你的號碼<br><spin class="yournumber-label-small">Your number</spin>
+          </div>
+          <div class="ticket-card">
+            <div class="modal-box">
+              <div class="ticket-num" id="yourNum">000</div>
+            </div>
+            <div class="info">
+              <div class="waiting-txt">等待組數<spin><br></spin><spin class="waiting-txt-small">Waiting Parties</spin></div> 
+              <div class="waiting-txt"><spin class="waiting-count" id="waiting">00 </spin>組</div>
+            </div>
+          </div>
+        </div>
+      </div>  
+    <div class="footer">
+      歡迎光臨<br><span style="font-size:12px;">Welcome</span>
+    </div> 
+    <div id="ver">ver.0.0.1</div>  
+    <!-- </div> -->
+    <div class="loadingdisp" id="loading">
+      <div class="loader"></div>
+    </div>
+  </div>
+ 
+<script>
+  let storename = "";
+  let callername = null;
+  let selectId=null;
+  let nowValue=0;
+  let nowUserGetNum = 0;
+  let itemGroup=null;
+  let lastIsOnLineGet = true; //記錄上一個狀態.
+  let txtUsername, base64Encoded;
+  let clientId = null;
+  let userID=null;
+  let isOnlineGet = null;
+  let bClickedAddButton = false;
+  let inactivityTime = 10000; // 10 秒
+  let popMsgInactivityTime = 5000; // 5 秒
+  let timer;
+  let nowGetNumItem = null;
+  let ws = null;
+  //let reconnecting = false;
+  
+  let initData={
+    caller_id: null,								// 叫號機 id
+    hardware: null,									// 有無實體取號機 (true/fasle).
+    caller_name: null, 
+    curr_num: null,                 // 目前號碼
+    support_get_num: null,          // 支援取號 (true/false)
+    last_get_num: null,             // 最後取號 (若不支援取號服務，此欄為"")
+    get_num_switch: null,           // 取號開關 ("on"/"off") (若不支援取號服務，此欄為"")
+    get_num_item_type:null,         // 取號項目型別 (若不支援"選擇取號項目", 此欄為"")
+    get_num_item_data: null,		    //(取號項目號碼資料)(用來取代 get_num_item_queue)
+    get_num_item_names: null,     	// 取號項目名稱
+    get_num_item_queue: null,       // 取號項目號碼佇列
+    get_num_notes: null,            // 取號需知 (若不顯示取號需知，此欄設為"")(若不支援取號服務，此欄為"")
+    support_reserve_num: null,      // 支援到號保留 (true/false)(若不支援取號服務，此欄為false)
+    reserve_time_limit: null, 			//(到號保留期限)
+    reset_time:null,								//(重置時間)
+    uuid: null // 封包識別碼"support_get_num"(支援取號)
+  };
+  let logourl = null;
+  let urlParams = new URLSearchParams(window.location.search);
+  let username = urlParams.get("username"); // 若無則給預設值
+  let usernum = urlParams.get("user_num") || 0; // 若無則給預設值
+  let timestamp = urlParams.get("ts") || 0; // 若無則給預設值
+
+  if(timestamp!==0){
+      //檢查是否隔日,若非當日就不顯示號碼.
+      let nt = new Date();
+      let less = nt.getTime() - Number(timestamp);
+      //檢查是否跨日且超過凌晨4點.
+      console.log('less:'+less);
+      const copy = new Date();
+      copy.setTime(Number(timestamp));
+      console.log(copy.toDateString());
+      if(isCrossDayAndAfter4AM(copy, nt) === true){
+          console.log('isCrossDayAndAfter4AM==true');
+          usernum = 0;
+      }
+  }
+  function isCrossDayAndAfter4AM(startTime, now) {
+      // 判斷是否跨日
+      const isCrossDay = now.toDateString() !== startTime.toDateString();
+      // 判斷是否超過凌晨4點
+      const fourAM = new Date();
+      fourAM.setHours(4, 0, 0, 0); // 設定為當天的凌晨4點
+      const isAfter4AM = now.getTime() >= fourAM.getTime();
+      return isCrossDay && isAfter4AM;
+  }  
+  console.log(username);
+  if(username){
+      clientId = username.toLocaleLowerCase();
+      logourl = "https://storage.googleapis.com/callmeback-web/dispencer/images/"+username+"-logo.png";
+  }
+  
+  userID = generateUserId();  //產生玩家ID.
+  const versionMeta = document.querySelector('meta[name="version"]');
+  const version = versionMeta ? versionMeta.getAttribute('content') : '未知版本';
+  document.getElementById('ver').innerText = "ver."+version;
+  const slogo = document.querySelector('.logo-wrap');
+  if(logourl){
+    console.log('checking logourl');
+
+    let testImg = new Image();
+    testImg.onload = function () {
+      // 確定圖片有效才更新 UI
+      let img = slogo.querySelector('img');
+      if (img) {
+        img.src = logourl;
+      }
+      console.log('圖片載入成功:', logourl);
+    };
+    testImg.onerror = function () {
+      console.warn('圖片無效:', logourl);
+      //可以放預設圖片
+      let img = slogo.querySelector('img');
+      if (img) {
+        img.src = "./images/titlelogo.png";
+        /*img.src = "./images/v010z-logo.png";*/
+      }
+    };
+    testImg.src = logourl;
+  }
+  function showStorename(){
+      document.getElementById("storeTitle").innerText = storename;
+      if(callername !== null){
+        let subtitle = document.getElementById("storeTitle_sub");
+        if(subtitle){
+          subtitle.textContent = callername;
+        }else{
+          console.log(subtitle+ ' not found');
+        }
+        
+      }      
+  }
+  function showNowNumber(){
+      let paddedNumber = String(nowValue).padStart(3,"0");
+      document.getElementById("currentNum").innerText = paddedNumber;
+  }
+  function showUserNumber(){
+    let num = Number(usernum);
+    if(num === 0 || isNaN(num)===true){
+      document.getElementById("yourNum").innerText = "---";
+    }else{
+      let paddedNumber = String(num).padStart(3,"0");
+      document.getElementById("yourNum").innerText = paddedNumber;
+      if(itemGroup === null || itemGroup.length === 0){
+        let cnt = Number(num) - Number(nowValue);
+        if(cnt < 0) cnt=0;
+        setWaitingNumber(0,cnt);
+      }else{
+        itemGroup.forEach((obj, idx)=>{
+          let cnt = obj.length;
+          //console.log(idx+" "+cnt);
+          setWaitingNumber(idx,cnt);
+        });
+      }  
+    }
+  }
+  function showNowGetNumber(){
+    //計算各組等待組數.
+    let num = Number(usernum);
+    if(num === 0 || isNaN(num)===true){
+      nowUserGetNum = 0;
+    }else{
+      nowUserGetNum = num;
+    }
+    if(itemGroup === null || itemGroup.length === 0){
+      console.log('nowUserGetNum:'+nowUserGetNum+' nowValue:'+nowValue);
+      let cnt = Number(nowUserGetNum) - Number(nowValue);
+      if(cnt < 0) cnt = 0;
+      setWaitingNumber(0,cnt);
+    }else{
+      itemGroup.forEach((obj, idx)=>{
+        let cnt = obj.length;
+        //console.log(idx+" "+cnt);
+        setWaitingNumber(idx,cnt);
+      });
+    }
+  }
+  function setWaitingNumber(groupIdx, count){
+    let  c=document.getElementById('waiting'); 
+    console.log(groupIdx);
+    if(c){
+      c.textContent = String(count).padStart(2, "0");
+    }
+  }
+  function setNumItemData(itemNameList,inData, blogin){
+    console.log('setNumItemData');
+    itemGroup = [];
+    for(const idx in itemNameList){
+      let subGroup=[];
+      itemGroup.push(subGroup);
+    }
+    for (const key in inData ){
+      let numItemData = inData[key];
+      if(numItemData.state === "waiting"){
+        //console.log(numItemData);
+        sub=itemGroup[Number(numItemData.get_num_item_id)].push(Number(key));
+        
+      }
+    }
+  }
+  function resetData(){
+    itemGroup=[];
+    itemGroup = [];
+    for(const idx in initData.get_num_item_names){
+      let subGroup=[];
+      itemGroup.push(subGroup);
+      setWaitingNumber(idx, 0);
+    }        
+  }
+  // 在網頁加載完成後自動呼叫 connectWebSocket
+  window.onload = function () {
+      ws = createWebSocket();
+  };
+	function generateUserId() {
+      // 產生一組隨機字串（UUID v4 簡化版）
+      const userid = 'xxxxxxxxyxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        return r.toString(16);
+      });
+      
+	  return userid.toUpperCase();
+      //document.getElementById('userId').textContent = `使用者 ID: ${userId}`;
+  }  
+  //-----------------------------------------------------------------------
+  let wsSendLogin = (txtUsername, txtPasswordHash) => {
+    if (!ws) {
+        return;
+    }
+    if (!ws) return;
+    //const msg = `${username},AUTH,${password}`;
+    const msg = `{"action": "login","vendor_id": "tawe","caller_id": "${txtUsername}","password":"${txtPasswordHash}","uuid": ""}`;  
+    ws.send(msg);
+  };
+  let createWebSocket = () => {
+    console.log(`[WS] createWebSocket called,  existing?`, ws);
+
+    if (ws && ws.readyState !== WebSocket.CLOSED) {
+      console.warn("[WS] Skip create, connection still alive");
+      return ws;
+    }
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      console.log("已有 WebSocket 連線，不再重建");
+      return ws;
+    }        
+
+    //ws = new WebSocket('wss://cmb-caller-frontend-410240967190.asia-east1.run.app/');		//Live.
+    ws = new window.MyWebSocketLow('wss://cmb-caller-frontend-410240967190.asia-east1.run.app/');		//Live.
+    //ws = new window.MyWebSocketLow('wss://cmb-caller-frontend-306511771181.asia-east1.run.app/');     //Trial.
+    ws.id = clientId;
+    // ws.onmessage = (data) => {
+    ws.onmessage = (data) => {
+      
+      //console.log('[WebSocket 收到回傳資料]', data);
+
+      let len = data.length;
+      if(len > 1){
+        const cmd = data[data.length - 1];
+        if (cmd && cmd.toLowerCase() === 'auth') {
+            const state = data[0];
+            if (state === 'OK') {
+                console.log('驗證通過');
+                agentName = data[1];
+            } else {
+                const errorCode = data[1];
+                if (errorCode === '001' || errorCode === '002') {
+                    console.log('驗證失敗');
+                }
+            }
+        }else if(cmd && cmd.toLowerCase() === 'ping'){
+            const state = data[0];
+            if (state === 'Fail') {
+              let errCode = data[1].split(/[,:]/);
+              const errorCode = errCode[0];
+              if (errorCode === '004') {
+                  console.log(data[1]);
+              }                  
+            }
+        }
+      }else{
+        //json.
+        if(data.action ==="login"){
+          if(data.result==="OK"){
+            console.log('驗證通過');
+            // 叫號機名稱
+            if(data.caller_name!== undefined){
+              agentName = data.caller_name;
+              initData.caller_name = data.caller_name;
+              storename=agentName;
+              if(agentName.indexOf(';;') !== -1){
+                let str2=agentName.split(';;');
+                storename = str2[0];
+                callername = str2[1];
+              }                     
+              showStorename();
+              
+            }
+            // 目前號碼
+            if(data.curr_num!== undefined){
+              nowValue = data.curr_num;
+              initData.curr_num = data.curr_num;
+              showNowNumber();
+            }
+            // 支援取號 (true/false)
+            if(data.support_get_num!== undefined){
+              initData.support_get_num = data.support_get_num;
+
+            }
+            // 最後取號 (若不支援取號服務，此欄為"")
+            if(data.last_get_num!== undefined){
+              initData.last_get_num = data.last_get_num;
+              nowUserGetNum = data.last_get_num;
+            }
+            // 取號開關 ("on"/"off") (若不支援取號服務，此欄為"")
+            if(data.get_num_switch!== undefined){
+              initData.get_num_switch = data.get_num_switch;
+              if(data.get_num_switch === 'on'){
+                  isOnlineGet = true;
+              }else if(data.get_num_switch === 'off'){
+                  isOnlineGet = false;
+              }                  
+              //drawOnlineGet();
+            }
+            // 取號項目型別 (若不支援"選擇取號項目", 此欄為"")
+            if(data.get_num_item_type!== undefined){
+              initData.get_num_item_type = data.get_num_item_type;
+            }
+            // 取號項目名稱
+            if(data.get_num_item_names!== undefined){
+              initData.get_num_item_names = data.get_num_item_names;
+              
+              // clearSection();
+              // if(initData.get_num_item_names !== ""){
+              //   addSection(initData.get_num_item_names);
+              // }else{
+              //     //無分組.
+              //     addSectionOne(); 
+              // }
+            }
+
+            // (取號項目號碼資料)
+            if(data.get_num_item_data!== undefined){
+              if(data.get_num_item_data !== ""){
+                initData.get_num_item_data = data.get_num_item_data;
+                setNumItemData(initData.get_num_item_names, initData.get_num_item_data ,true);
+              //   showNowGetNumber();
+              // }else{
+              //   showNowGetNumber();  
+              }
+            }	                
+            // 取號項目號碼佇列
+            if(data.get_num_item_queue!== undefined){
+              initData.get_num_item_queue = data.get_num_item_queue;
+            }
+            // 取號需知 (若不顯示取號需知，此欄設為"")(若不支援取號服務，此欄為"")
+            if(data.get_num_notes!== undefined){
+                initData.get_num_notes = data.get_num_notes;
+                // showNotices(initData.get_num_notes);
+            }
+            // 支援到號保留 (true/false)(若不支援取號服務，此欄為false)							
+            if(data.support_reserve_num!== undefined){
+                initData.support_reserve_num = data.support_reserve_num;
+            }	
+            //(到號保留期限)	
+            if(data.reserve_time_limit!== undefined){
+                initData.reserve_time_limit = data.reserve_time_limit;
+            }	
+            //(重置時間)			
+            if(data.reset_time!== undefined){
+                initData.reset_time = data.reset_time;
+                // if(nowUserGetNumTime){
+                //     let bReset = checkTimeOut(nowUserGetNumTime);
+                //     console.log(bReset);
+                //     if(bReset === true){
+                //         console.log('breset=true 將reItemGroup歸零,且儲存清零');
+                //         clearGetNumTime();
+                //         clearData();
+                //         nowUserGetNumTime=null;
+                //         nowUserGetNumValue = null;
+                //         nowWaitTimeValue = null;
+                //         lockUserGetNum = false;
+                //         screenInit();                        
+                //     }
+                // }
+            }		
+            // 封包識別碼"support_get_num"(支援取號)
+            if(data.uuid!== undefined){
+              initData.uuid = data.uuid;
+            }
+            // if(bShowPage1 === true){
+            //   initPage1();
+            // }else{
+            //   initPage2();
+            // }
+
+            showUserNumber();
+            const logo2 = document.getElementById('loading');
+            if(!logo2.classList.contains('hidden')){
+              logo2.classList.add('hidden');					
+            }                  
+          } else {
+            const errorCode = data[1];
+            if (errorCode === '001' || errorCode === '002') {
+              console.log('驗證失敗');
+            }
+          }
+        }	            
+      }
+    };
+    ws.onopen = async () => {
+        //console.log('[WebSocket 開啟成功]');
+        
+        //const txtPassword = '88888888';
+        const txtPassword = 'user_get_num';
+        console.log(`WebSocket 開啟`);
+        // 1. 計算 SHA-256 雜湊值
+        //const sha256Hash = CryptoJS.SHA256(txtPassword);
+        // 2. 將雜湊值轉換為 Base64 編碼
+        const sha256Hash =txtPassword;
+        base64Encoded = sha256Hash.toString(CryptoJS.enc.Base64);
+        txtUsername = clientId;
+        
+        wsSendLogin(txtUsername, base64Encoded);            
+    };
+    ws.onclose = () => {
+        //console.warn('[WebSocket 已關閉]');
+        //console.log("[WS] CLOSE", e.code, e.reason);
+        //if (!reconnecting) tryReconnect();
+        setTimeout(() => {
+          console.log("[WS] Reconnecting...");
+          ws.reconnecting();
+        }, 2000); // 2 秒後重試
+            
+        };
+        ws.onerror = (err) => {
+            console.error('[WebSocket 錯誤]', err);
+        };
+        ws.addEventListener('message', (data) => {
+            console.log('[WebSocket 收到回傳資料]', data);
+
+            let len = data.length;
+            //console.log(data);
+
+            //if(len > 1){
+            if(len > 1 && data[0]==="OK"){            
+                let cmd = data[len-1];
+                if(data[0]==="OK" && data[1] ===clientId)
+                {
+                    if(cmd === 'send' && len === 4){
+                        console.log('send'+data);
+                    }else if(cmd === 'get'&& len === 4){
+                        nowValue = data[2];
+                        showNowNumber();
+                        showNowGetNumber();
+                        
+                    }else if(cmd === 'update'&& len === 4){ 
+                        nowValue = data[2];
+                        showNowNumber(data[2]);
+
+                        if((initData)&&(initData.get_num_item_type !== "")){
+                            if(Number(nowValue) === 0){
+                                //server送reset.
+                                resetData();
+                            }else{
+                              if(initData.get_num_item_data) {
+                                let obj2=  initData.get_num_item_data[data[2]];
+                                if(obj2){
+                                  obj2.called_time = new Date().getTime();
+                                  obj2.state = "called";
+                                }
+                                let section = obj2.get_num_item_id;
+
+                                let pidx = itemGroup[Number(section)].indexOf(Number(data[2]));
+                                if(pidx!== -1){
+                                  itemGroup[Number(section)].splice(pidx,1); 
+                                }
+                                showNowGetNumber();
+                              } 
+                            }
+                        }else{
+                            // if(Number(nowValue)<= Number(nowUserGetNum)){
+                            //     let less = Number(nowUserGetNum)-Number(nowValue);
+                            //     nowLessValue = less.toString();
+                            // }else{
+                            //     nowLessValue = 0;
+                            // }
+                            showNowGetNumber();
+                        }
+                        
+                    }else if(cmd === 'get_num_info' && len ===5){
+                        nowUserGetNum = data[2];
+                        if(Number(nowValue)<= Number(nowUserGetNum)){
+                            let less = Number(nowUserGetNum)-Number(nowValue);
+                            nowLessValue = less.toString();
+                        }else{
+                            nowLessValue = 0;
+                        }
+                        showNowGetNumber();
+                    }    
+                }
+            }else if(data[0]!=="Fail"){
+                //json格式.
+                //console.log(data);
+                let obj = data;
+                if((obj.result === 'OK') && (obj.caller_id === clientId)){
+                    if(obj.action === 'get_num_status'){
+                        if(obj.switch === 'on'){
+                            isOnlineGet = true;
+                        }else if(obj.switch === 'off'){
+                            isOnlineGet = false;
+                        }
+                        lastIsOnLineGet = isOnlineGet;
+                        //drawOnlineGet(true);
+                    }else if(obj.action === 'get_num_switch'){
+                        if(obj.switch === 'on'){
+                            isOnlineGet = true;
+                        }else if(obj.switch === 'off'){
+                            isOnlineGet = false;
+                        }
+                        lastIsOnLineGet = isOnlineGet;
+                        //drawOnlineGet(true);                    
+                    }else if(obj.action  === 'user_get_num'){
+                        console.log('web取號.');
+                        if(obj.get_num){
+                          nowUserGetNum = obj.get_num;
+                        }
+                        if(initData.get_num_item_data && initData.get_num_item_data !== "") {
+                          let obj2= {
+                            called_time:"",
+                            for_customer: obj.for_customer || false,
+                            get_from_web: obj.get_from_web || false,
+                            get_num_item_id: obj.get_num_item_id || "",
+                            state: "waiting"
+                          };
+                          initData.get_num_item_data[obj.get_num] = obj2;
+
+                          if(itemGroup[Number(obj.get_num_item_id)].indexOf(obj.get_num) === -1){
+                             itemGroup[Number(obj.get_num_item_id)].push(obj.get_num); 
+                          }
+                        }  
+                        //showNowGetNumber();
+                        // if(bClickedAddButton === true){
+                        //     openModal(obj.get_num, obj.get_num_item_id);
+                        // }
+                        // if(bClickedAddButton === true){
+                        //   //removeCardSelect();
+                        //   openModal(obj.get_num, obj.get_num_item_id);
+                        //   bClickedAddButton = false; 
+                        // }
+                        if(obj.get_num_item_id){
+                          nowGetNumItem =  initData.get_num_item_names[Number(obj.get_num_item_id)];
+                          console.log(nowGetNumItem);
+                        }else{
+                          nowGetNumItem = "";
+                        }
+                        // if(obj.user_id === userID) {
+                        //   //本機取號.  
+                        //   //print-ticket 增加
+                        //   if (print === "1") {
+                        //       printTicket(storename,callername,nowGetNumItem,nowUserGetNum,spacing,paper,breaksymbol);    
+                        //   }                              
+                        // }
+                    }else if(obj.action === 'get_num_info'){
+                        console.log('get_num_info');
+                        if(obj.curr_num){
+                          nowValue = data.curr_num;
+                          initData.curr_num = data.curr_num;
+                          showNowNumber();
+                        }
+                        if(obj.get_num_item_type !== ""){
+                          if(obj.get_num_item_names!==""){
+                            // initData.get_num_item_names = obj.get_num_item_names;
+                            // let cnt = initData.get_num_item_names.length;
+                            // if(cnt === 1){
+                            //     bfullScreen = true;
+                            // }     
+                            // clearSection();                       
+                            // addSection(initData.get_num_item_names);
+                          }
+                          if(obj.get_num_item_data !==""){
+                            initData.get_num_item_data = [];
+                            initData.get_num_item_data = obj.get_num_item_data;
+                            setNumItemData(initData.get_num_item_names, initData.get_num_item_data ,false);
+                            //showNowGetNumber();
+                          }
+                        // } else{
+                        //   showNowGetNumber();
+                        }
+                    }else if(obj.action === 'web_cancel_get_num'){
+                        console.log(obj);
+                        //取消取號(web使用者).
+                        if(obj.cancel_num){
+                            //移除消取號.remove.
+                            let objdata = initData.get_num_item_data[obj.cancel_num.toString()];
+                            if(objdata!==undefined){
+                              initData.get_num_item_data[obj.cancel_num.toString()].state = "removed";
+                              let sectionid = initData.get_num_item_data[obj.cancel_num.toString()].get_num_item_id;
+                              let cidx = itemGroup[Number(sectionid)].indexOf(obj.cancel_num);
+                              if(cidx !== -1){
+                                itemGroup[Number(sectionid)].splice(cidx,1);  //移除取消號.
+                              }
+                              showNowGetNumber();
+                            }
+                        }  
+                    }else if(obj.action === 'remove_number'){
+                        console.log(obj);
+                        //移除號碼.
+                        if(obj.remove_num){
+                            //移除消取號.remove.
+                          let objdata = initData.get_num_item_data[obj.remove_num.toString()];
+                          if(objdata!==undefined){
+                            initData.get_num_item_data[obj.remove_num.toString()].state = "removed";
+                            let sectionid = initData.get_num_item_data[obj.remove_num.toString()].get_num_item_id;
+                            let cidx = itemGroup[Number(sectionid)].indexOf(obj.remove_num);
+                            if(cidx !== -1){
+                              itemGroup[Number(sectionid)].splice(cidx,1);  //移除取消號.
+                            }
+                            showNowGetNumber();   
+                          }               
+                        }
+                    }
+                }else if((obj.caller_id === clientId) && (obj.action  === 'new_get_num')){
+                    console.log('new_get_num 2 WEB 取號');
+                    if((obj.curr_num) && (obj.curr_num !== "")){
+                        nowUserGetNum = obj.curr_num;
+                    }else{
+                        //result fail.
+                        return;
+                    }
+                    if(initData.get_num_item_data && initData.get_num_item_data!=="") {
+                      let obj2= {
+                        called_time:"",
+                        for_customer: obj.for_customer || false,
+                        get_from_web: obj.get_from_web || false,
+                        get_num_item_id: obj.get_num_item_id,
+                        state: "waiting"
+                      };
+                      initData.get_num_item_data[obj.get_num] = obj2;
+
+                      if(itemGroup[Number(obj.get_num_item_id)].indexOf(obj.get_num) === -1){
+                          itemGroup[Number(obj.get_num_item_id)].push(obj.get_num); 
+                      }
+                    } 
+                    //showNowGetNumber();
+                }else if((obj.caller_id === clientId)&&(obj.action === 'cancel_get_num')){
+                    console.log(obj);
+                    //取消取號(Line使用者).
+                    if(obj.cancel_num){
+                        //移除消取號.remove.
+                        let objdata = initData.get_num_item_data[obj.cancel_num.toString()];
+                        if(objdata!==undefined){
+                          initData.get_num_item_data[obj.cancel_num.toString()].state = "removed";
+                          let sectionid = initData.get_num_item_data[obj.cancel_num.toString()].get_num_item_id;
+                          let cidx = itemGroup[Number(sectionid)].indexOf(obj.cancel_num);
+                          if(cidx !== -1){
+                            itemGroup[Number(sectionid)].splice(cidx,1);  //移除取消號.
+                          }
+                          showNowGetNumber();
+                        }
+                    }    
+                }else if((obj.caller_id === clientId)&& (obj.action === 'reserve_number')){
+                    //到號保留：(中央主動傳送)
+                    //if(obj.reserve === true){
+                        //轉成保留色號.
+                    //    reserveNumItem(Number(obj.number));
+                    console.log('到號保留：(中央主動傳送) '+obj.reserve);
+                    if(obj.reserve === false){
+                        //移除保留.remove.
+                        /*unreserveNumItem(Number(obj.number));*/
+                    }     
+                    
+                }else if((obj.result) && (obj.result!=="OK")){
+                    //Fail判斷.
+                    console.log(obj.result);
+                    let errCode = obj.result.split(/[,:]/);
+                    if(errCode[0] ==='Fail'){
+                        let codeNum = errCode[1].trim();
+                        console.log(errCode[1]);
+                        if(lastIsOnLineGet!==isOnlineGet){
+                            isOnlineGet = lastIsOnLineGet;
+                            //drawOnlineGet(true);  
+                        }
+                    }
+                    bClickedAddButton = false;
+                }
+            }else if(data[0]==="Fail"){
+                let cmd = data[len-1];
+                let errorNum = data[1].substr(0, 3);
+                //console.log('cmd:'+cmd+' data[1]:'+data[1]+ ' errorNum:'+errorNum);
+                if((cmd === 'get_num_info') && (errorNum==='007')){
+                    hideGetNumberInfo();
+                }
+                if(lastIsOnLineGet!==isOnlineGet){
+                    console.log(data[1]);
+                    isOnlineGet = lastIsOnLineGet;
+                    //drawOnlineGet(true);  
+                }
+                bClickedAddButton = false;
+            }
+        });
+
+        return ws;
+    };
+  //網路檢查.
+  window.addEventListener("offline", () => {
+    console.log("網路斷線");
+    if (ws) ws.close();
+  });
+
+  window.addEventListener("online", () => {
+    console.log("網路恢復，嘗試重連");
+    //createWebSocket("ws://example.com");
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && (!ws || ws.readyState !== WebSocket.OPEN)) {
+      console.log("頁面回到前景，檢查連線");
+      //createWebSocket("ws://example.com");
+    }
+  });    
+
+
+  console.log('ts:'+ new Date().getTime());
+  // (function(){
+  //   const stage = document.getElementById('stage');
+  //   const designW = 375;
+  //   const designH = 812;
+  //   function applyScale(){
+  //     const vw = window.innerWidth;
+  //     const vh = window.innerHeight;
+  //     const scale = Math.min(vw/designW, vh/designH);
+  //     stage.style.transform = `scale(${scale})`;
+  //     const realW = designW*scale;
+  //     const realH = designH*scale;
+  //     stage.style.left = `${(vw-realW)/2}px`;
+  //     stage.style.top = `${(vh-realH)/2}px`;
+  //     stage.style.position = 'absolute';
+  //   }
+  //   window.addEventListener('load',applyScale);
+  //   window.addEventListener('resize',applyScale);
+  //   window.addEventListener('orientationchange',applyScale);
+  //   applyScale();
+  // })();
+</script>
+</body>
+</html>
+
